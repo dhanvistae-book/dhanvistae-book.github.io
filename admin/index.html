@@ -24,6 +24,7 @@ textarea{min-height:90px;resize:vertical}#text{min-height:260px}
 .bk b{font:700 15px var(--head)}.bk small{display:block;color:var(--mut)}
 .bk button{font:600 13px var(--head);padding:6px 12px;border-radius:999px;border:2px solid var(--line);background:#fff;cursor:pointer}
 .bk button.del{color:#b3261e}
+.msg{color:#fff;padding:12px 16px;border-radius:10px;margin:14px 0 0;font-size:15px;white-space:pre-wrap}
 #log{white-space:pre-wrap;font:13px/1.6 ui-monospace,Consolas,monospace;background:#0d1730;color:#cfe;padding:14px;border-radius:10px;margin:16px 0 0;min-height:44px}
 details{margin-top:14px}summary{cursor:pointer;font:700 15px var(--head)}details ol{color:var(--mut);padding-left:20px}
 @media(max-width:900px){.cols,.two{grid-template-columns:1fr}}
@@ -54,13 +55,14 @@ details{margin-top:14px}summary{cursor:pointer;font:700 15px var(--head)}details
       <div><label for="category">Category</label><input type="text" id="category" list="cats" placeholder="Stories, Knowledge, Study..."><datalist id="cats"></datalist></div></div>
       <label for="summary">Short summary (shown on Google and the book page)</label><textarea id="summary" maxlength="300"></textarea>
       <div class="two"><div><label for="cover">Cover image (optional)</label><input type="file" id="cover" accept="image/*"></div>
-      <div><label for="file">Upload book file (.txt, .md or .docx)</label><input type="file" id="file" accept=".txt,.md,.docx"></div></div>
+      <div><label for="file">Upload book file (.txt, .md, .docx or .pdf)</label><input type="file" id="file" accept=".txt,.md,.docx,.pdf"></div></div>
       <label for="text">Book text</label><textarea id="text" placeholder="Paste the book here or upload a file above."></textarea>
       <p class="hint">Start every chapter with a line like <b>## Chapter 1: Title</b>. In a Word file, use Heading styles for chapter titles.</p>
       <label for="access">Who can read this book</label><select id="access"><option value="">Everyone (free, shown on Google)</option><option value="members">Members only (login required)</option></select>
       <div class="row2"><button class="ab2 sec" id="gsign" type="button">Sign in with Google (needed for members-only books)</button></div><p class="hint" id="gst">Not signed in with Google.</p>
       <label><input type="checkbox" id="featured"> Show on the home page banner (keep to 3 books)</label>
       <div class="row2"><button class="ab2" id="pub" type="submit">Publish book</button><button class="ab2 sec" id="reset" type="button">Clear form</button></div>
+      <p id="msg" class="msg" role="status" style="display:none"></p>
     </form>
   </section>
   <section class="card"><h2>Your books (<span id="cnt">0</span>)</h2><input type="search" id="flt" placeholder="Filter by title"><div id="list"></div></section>
@@ -68,7 +70,7 @@ details{margin-top:14px}summary{cursor:pointer;font:700 15px var(--head)}details
 </main>
 <script>
 const fbp=import("../assets/firebase.js").catch(()=>null);
-const $=s=>document.querySelector(s),log=t=>{$("#log").textContent+=t+"\n"};
+const $=s=>document.querySelector(s),log=t=>{$("#log").textContent+=t+"\n";const m=$("#msg");if(m){m.textContent=t;m.style.display="block";m.style.background=/^(Error|Note|Could not)/.test(t)?"#9b1c14":"#0d1730"}};
 const HEAD="id,title,author,language,category,summary,cover,featured,color1,color2,pattern,access".split(",");
 let rows=[],head=HEAD,csvSha=null,editing=null,C=JSON.parse(localStorage.getItem("dv_admin")||"{}");
 const m=location.hostname.match(/^([^.]+)\.github\.io$/);
@@ -122,11 +124,22 @@ $("#connect").onclick=async()=>{
 $("#forget").onclick=()=>{localStorage.removeItem("dv_admin");$("#token").value="";$("#work").hidden=true;$("#log").textContent="Token removed from this browser."};
 if(C.token&&C.owner&&C.repo)$("#connect").click();
 
+async function pdfText(f){
+ if(!window.pdfjsLib)await new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";s.onload=ok;s.onerror=no;document.head.append(s)});
+ pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+ const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise,pages=[];
+ for(let i=1;i<=pdf.numPages;i++){const c=await(await pdf.getPage(i)).getTextContent(),L=[];let cur="",y=null;
+  for(const t of c.items){const ty=t.transform[5];if(y!==null&&Math.abs(ty-y)>3){L.push({s:cur.trim(),y});cur=""}cur+=t.str;if(t.hasEOL)cur+=" ";y=ty}
+  L.push({s:cur.trim(),y});const g=[];for(let k=1;k<L.length;k++)g.push(Math.abs(L[k-1].y-L[k].y));const med=g.sort((p,q)=>p-q)[g.length>>1]||12;
+  let para="",out=[];const all=c.items.length?L.filter(l=>l.s):[];
+  for(let k=0;k<all.length;k++){const gap=k?Math.abs(all[k-1].y-all[k].y):0;if(k&&gap>med*1.4){out.push(para);para=""}para+=(para?" ":"")+all[k].s}
+  if(para)out.push(para);pages.push(out.join("\n\n"))}
+ return pages.join("\n\n").trim()}
 $("#file").onchange=async e=>{const f=e.target.files[0];if(!f)return;
  try{if(/\.docx$/i.test(f.name)){if(!window.mammoth)await new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js";s.onload=ok;s.onerror=no;document.head.append(s)});
   const {value}=await mammoth.convertToHtml({arrayBuffer:await f.arrayBuffer()});const d=new DOMParser().parseFromString(value,"text/html");
   $("#text").value=[...d.body.children].map(x=>/^H[1-3]$/.test(x.tagName)?"## "+x.textContent.trim():x.textContent.trim()).filter(Boolean).join("\n\n")}
- else $("#text").value=await f.text();
+ else if(/\.pdf$/i.test(f.name)){log("Reading the PDF...");$("#text").value=await pdfText(f);if(!$("#text").value.trim())log("Error: This PDF has no selectable text (it is probably scanned pictures). Please paste the text instead.");else log("PDF text loaded. Please read it once, and add chapter lines like ## Chapter 1 where needed.")}else $("#text").value=await f.text();
  if(!$("#title").value)$("#title").value=f.name.replace(/\.[^.]+$/,"")}catch(x){log("Could not read that file: "+x.message)}};
 
 $("#list").onclick=async e=>{const b=e.target.closest("button");if(!b)return;
@@ -139,7 +152,7 @@ $("#list").onclick=async e=>{const b=e.target.closest("button");if(!b)return;
    await load();rows=rows.filter(x=>x.id!==r.id);csvSha=(await getFile("data/books.csv")).sha;csvSha=await put("data/books.csv",enc(toCSV()),"Remove from catalogue: "+r.title,csvSha);render();log("Deleted. The website updates in about a minute.")}
   catch(x){log("Error: "+x.message)}}};
 
-$("#f").onsubmit=async e=>{e.preventDefault();const btn=$("#pub");btn.disabled=true;$("#log").textContent="";
+$("#f").onsubmit=async e=>{e.preventDefault();const btn=$("#pub");btn.disabled=true;$("#log").textContent="";$("#msg").style.display="none";
  try{const title=$("#title").value.trim(),text=$("#text").value.trim();if(!text)throw new Error("Book text is empty.");
   const id=editing||($("#id").value.trim()||slug(title)||"book-"+Date.now().toString(36));
   if(!/^[a-z0-9][a-z0-9-]*$/.test(id))throw new Error("The book id may contain only small English letters, numbers and hyphens.");
