@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><title>Admin | Dhanvista Library</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Literata:wght@400;600&family=Noto+Serif+Devanagari:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+body{background:#EEF1F7}
+.ah{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--ink);color:#fff;padding:14px 28px;font:700 18px var(--head)}
+.ah a{color:var(--gold);text-decoration:none;font-weight:600;font-size:15px}
+.am{max-width:1180px;margin:0 auto;padding:28px 20px 80px}
+.card{background:#fff;border-radius:14px;padding:24px;box-shadow:0 6px 24px rgba(13,23,48,.08);margin-bottom:24px}
+.card h2{font:800 22px var(--head);margin:0 0 16px}
+.cols{display:grid;grid-template-columns:1.2fr 1fr;gap:24px;align-items:start}
+label{display:block;font:600 14px var(--head);margin:14px 0 5px}
+input[type=text],input[type=password],input[type=search],textarea,select{width:100%;font:16px var(--read);padding:11px 14px;border:2px solid var(--line);border-radius:10px;background:#fff;color:var(--navy)}
+input:focus,textarea:focus{border-color:var(--teal);outline:none}
+textarea{min-height:90px;resize:vertical}#text{min-height:260px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.hint{font-size:13px;color:var(--mut);margin:5px 0 0}
+.row2{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.ab2{font:700 15px var(--head);padding:12px 24px;border-radius:999px;border:2px solid var(--navy);background:var(--navy);color:#fff;cursor:pointer}
+.ab2.sec{background:#fff;color:var(--navy)}.ab2:disabled{opacity:.5;cursor:wait}
+.bk{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--line)}
+.bk b{font:700 15px var(--head)}.bk small{display:block;color:var(--mut)}
+.bk button{font:600 13px var(--head);padding:6px 12px;border-radius:999px;border:2px solid var(--line);background:#fff;cursor:pointer}
+.bk button.del{color:#b3261e}
+#log{white-space:pre-wrap;font:13px/1.6 ui-monospace,Consolas,monospace;background:#0d1730;color:#cfe;padding:14px;border-radius:10px;margin:16px 0 0;min-height:44px}
+details{margin-top:14px}summary{cursor:pointer;font:700 15px var(--head)}details ol{color:var(--mut);padding-left:20px}
+@media(max-width:900px){.cols,.two{grid-template-columns:1fr}}
+</style></head>
+<body>
+<header class="ah"><span>Dhanvista Library: Admin</span><a href="../">View website</a></header>
+<main class="am">
+<section class="card" id="conn">
+  <h2>1. Connect to your GitHub repository</h2>
+  <div class="two"><div><label for="owner">GitHub username</label><input type="text" id="owner"></div><div><label for="repo">Repository name</label><input type="text" id="repo"></div></div>
+  <div class="two"><div><label for="branch">Branch</label><input type="text" id="branch" value="main"></div><div><label for="token">Access token</label><input type="password" id="token" autocomplete="off"></div></div>
+  <div class="row2"><button class="ab2" id="connect">Connect</button><button class="ab2 sec" id="forget">Forget token</button></div>
+  <p class="hint">The token is saved only in this browser. Use this panel only on your own computer.</p>
+  <details><summary>How to create the token (one time)</summary><ol>
+   <li>On GitHub open Settings, then Developer settings, then Personal access tokens, then Fine-grained tokens, then Generate new token.</li>
+   <li>Under Repository access choose Only select repositories and pick this library's repository.</li>
+   <li>Under Permissions, set Contents to Read and write. Generate and paste the token above.</li></ol></details>
+  <pre id="log"></pre>
+</section>
+
+<div class="cols" id="work" hidden>
+  <section class="card">
+    <h2 id="ft">2. Add a book</h2>
+    <form id="f">
+      <label for="title">Book title</label><input type="text" id="title" required>
+      <div class="two"><div><label for="author">Author</label><input type="text" id="author"></div><div><label for="id">Book id (web address)</label><input type="text" id="id" placeholder="auto"></div></div>
+      <div class="two"><div><label for="language">Language</label><input type="text" id="language" list="langs" value="Hindi"><datalist id="langs"><option>Hindi</option><option>English</option></datalist></div>
+      <div><label for="category">Category</label><input type="text" id="category" list="cats" placeholder="Stories, Knowledge, Study..."><datalist id="cats"></datalist></div></div>
+      <label for="summary">Short summary (shown on Google and the book page)</label><textarea id="summary" maxlength="300"></textarea>
+      <div class="two"><div><label for="cover">Cover image (optional)</label><input type="file" id="cover" accept="image/*"></div>
+      <div><label for="file">Upload book file (.txt, .md or .docx)</label><input type="file" id="file" accept=".txt,.md,.docx"></div></div>
+      <label for="text">Book text</label><textarea id="text" placeholder="Paste the book here or upload a file above."></textarea>
+      <p class="hint">Start every chapter with a line like <b>## Chapter 1: Title</b>. In a Word file, use Heading styles for chapter titles.</p>
+      <label for="access">Who can read this book</label><select id="access"><option value="">Everyone (free, shown on Google)</option><option value="members">Members only (login required)</option></select>
+      <div class="row2"><button class="ab2 sec" id="gsign" type="button">Sign in with Google (needed for members-only books)</button></div><p class="hint" id="gst">Not signed in with Google.</p>
+      <label><input type="checkbox" id="featured"> Show on the home page banner (keep to 3 books)</label>
+      <div class="row2"><button class="ab2" id="pub" type="submit">Publish book</button><button class="ab2 sec" id="reset" type="button">Clear form</button></div>
+    </form>
+  </section>
+  <section class="card"><h2>Your books (<span id="cnt">0</span>)</h2><input type="search" id="flt" placeholder="Filter by title"><div id="list"></div></section>
+</div>
+</main>
+<script>
+const fbp=import("../assets/firebase.js").catch(()=>null);
+const $=s=>document.querySelector(s),log=t=>{$("#log").textContent+=t+"\n"};
+const HEAD="id,title,author,language,category,summary,cover,featured,color1,color2,pattern,access".split(",");
+let rows=[],head=HEAD,csvSha=null,editing=null,C=JSON.parse(localStorage.getItem("dv_admin")||"{}");
+const m=location.hostname.match(/^([^.]+)\.github\.io$/);
+$("#owner").value=C.owner||(m?m[1]:"");$("#repo").value=C.repo||(m?(location.pathname.split("/")[1]&&location.pathname.split("/")[1]!=="admin"?location.pathname.split("/")[1]:m[1]+".github.io"):"");
+$("#branch").value=C.branch||"main";$("#token").value=C.token||"";
+const enc=s=>{let x="";new TextEncoder().encode(s).forEach(c=>x+=String.fromCharCode(c));return btoa(x)};
+const dec=b=>new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g,"")),c=>c.charCodeAt(0)));
+const b64f=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(",")[1]);r.onerror=no;r.readAsDataURL(f)});
+const url=p=>`https://api.github.com/repos/${C.owner}/${C.repo}/contents/${p.split("/").map(encodeURIComponent).join("/")}`;
+const H=()=>({Authorization:"Bearer "+C.token,Accept:"application/vnd.github+json"});
+async function getFile(p){const r=await fetch(url(p)+"?ref="+encodeURIComponent(C.branch)+"&t="+Date.now(),{headers:H()});
+ if(r.status===404)return null;if(!r.ok)throw new Error(p+": "+r.status+" "+r.statusText);
+ const j=await r.json();let text=null;if(j.content)text=dec(j.content);else if(j.download_url)text=await(await fetch(j.download_url)).text();return{sha:j.sha,text}}
+async function put(p,b64,msg,sha){const r=await fetch(url(p),{method:"PUT",headers:H(),body:JSON.stringify({message:msg,content:b64,branch:C.branch,...(sha?{sha}:{})})});
+ if(!r.ok)throw new Error(p+": "+r.status+" "+((await r.json().catch(()=>({}))).message||""));return(await r.json()).content.sha}
+async function del(p,msg){const f=await getFile(p);if(!f)return;const r=await fetch(url(p),{method:"DELETE",headers:H(),body:JSON.stringify({message:msg,sha:f.sha,branch:C.branch})});if(!r.ok)throw new Error(p+": "+r.status)}
+function parseCSV(t){t=t.replace(/^\uFEFF/,"");const R=[];let r=[],f="",q=false;
+ for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}else if(c=='"')q=true;else if(c==","){r.push(f);f=""}else if(c=="\n"){r.push(f);R.push(r);r=[];f=""}else if(c!="\r")f+=c}
+ if(f||r.length){r.push(f);R.push(r)}const h=R.shift().map(x=>x.trim().toLowerCase());
+ return{head:h,rows:R.filter(r=>r.some(x=>x.trim())).map(r=>Object.fromEntries(h.map((k,i)=>[k,(r[i]||"").trim()])))}}
+const q=v=>/[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;
+const toCSV=()=>head.join(",")+"\n"+rows.map(r=>head.map(k=>q(r[k]||"")).join(",")).join("\n")+"\n";
+const slug=s=>s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"");
+
+async function load(){
+ const f=await getFile("data/books.csv");
+ if(f){const p=parseCSV(f.text);head=p.head;rows=p.rows;csvSha=f.sha}else{head=HEAD;rows=[];csvSha=null}
+ render();
+}
+function render(){
+ const k=$("#flt").value.toLowerCase(),l=rows.map((r,i)=>[r,i]).reverse().filter(([r])=>!k||r.title.toLowerCase().includes(k));
+ $("#cnt").textContent=rows.length;
+ $("#list").innerHTML=l.map(([r,i])=>`<div class="bk"><div><b>${esc(r.title)}</b><small>${esc(r.language)}, ${esc(r.category)}${r.access==="members"?", members only":""}</small></div><div><button data-e="${i}">Edit</button> <button class="del" data-d="${i}">Delete</button></div></div>`).join("")||'<p class="hint">No books yet. Add your first book on the left.</p>';
+ $("#cats").innerHTML=[...new Set(rows.map(r=>r.category).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join("");
+}
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function clear(){editing=null;$("#f").reset();$("#id").readOnly=false;$("#ft").textContent="2. Add a book";$("#pub").textContent="Publish book";$("#language").value="Hindi"}
+$("#reset").onclick=clear;
+$("#gsign").onclick=async()=>{const F=await fbp;if(!F)return log("Firebase could not load. Check your internet.");try{await F.google()}catch(x){log("Google sign-in: "+(x.code==="auth/unauthorized-domain"?"add this website in Firebase > Authentication > Settings > Authorized domains":x.message))}};
+fbp.then(F=>F&&F.onUser(u=>{$("#gst").textContent=u?"Signed in with Google as "+u.email:"Not signed in with Google."}));$("#flt").oninput=render;
+
+$("#connect").onclick=async()=>{
+ C={owner:$("#owner").value.trim(),repo:$("#repo").value.trim(),branch:$("#branch").value.trim()||"main",token:$("#token").value.trim()};
+ $("#log").textContent="";
+ try{const r=await fetch(`https://api.github.com/repos/${C.owner}/${C.repo}`,{headers:H()});
+  if(!r.ok)throw new Error("Cannot open the repository ("+r.status+"). Check the username, repository name and token.");
+  const j=await r.json();if(!j.permissions||!j.permissions.push)throw new Error("This token cannot write to the repository. Give it Contents: Read and write.");
+  localStorage.setItem("dv_admin",JSON.stringify(C));await load();$("#work").hidden=false;log("Connected to "+j.full_name+". "+rows.length+" books found.")}
+ catch(e){log("Error: "+e.message)}
+};
+$("#forget").onclick=()=>{localStorage.removeItem("dv_admin");$("#token").value="";$("#work").hidden=true;$("#log").textContent="Token removed from this browser."};
+if(C.token&&C.owner&&C.repo)$("#connect").click();
+
+$("#file").onchange=async e=>{const f=e.target.files[0];if(!f)return;
+ try{if(/\.docx$/i.test(f.name)){if(!window.mammoth)await new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js";s.onload=ok;s.onerror=no;document.head.append(s)});
+  const {value}=await mammoth.convertToHtml({arrayBuffer:await f.arrayBuffer()});const d=new DOMParser().parseFromString(value,"text/html");
+  $("#text").value=[...d.body.children].map(x=>/^H[1-3]$/.test(x.tagName)?"## "+x.textContent.trim():x.textContent.trim()).filter(Boolean).join("\n\n")}
+ else $("#text").value=await f.text();
+ if(!$("#title").value)$("#title").value=f.name.replace(/\.[^.]+$/,"")}catch(x){log("Could not read that file: "+x.message)}};
+
+$("#list").onclick=async e=>{const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.e!==undefined){const r=rows[+b.dataset.e];editing=r.id;
+  for(const k of["id","title","author","language","category","summary"])$("#"+k).value=r[k]||"";
+  $("#featured").checked=/^(yes|y|1|true)$/i.test(r.featured||"");$("#id").readOnly=true;$("#ft").textContent="Editing: "+r.title;$("#pub").textContent="Save changes";
+  $("#access").value=r.access||"";$("#text").value="Loading...";let tx="";try{if(r.access==="members"){const F=await fbp;tx=await F.readPrivate(r.id)}else{const f=await getFile("data/content/"+r.id+".txt");tx=f?f.text:""}}catch(x){log("Could not load the text: "+x.message+" (members-only books need the Google sign-in above)")}$("#text").value=tx;scrollTo({top:0,behavior:"smooth"})}
+ if(b.dataset.d!==undefined){const r=rows[+b.dataset.d];if(!confirm('Delete "'+r.title+'" permanently from the library?'))return;
+  try{log("Deleting "+r.title+"...");if(r.access==="members"){const F=await fbp;await F.deletePrivate(r.id)}else await del("data/content/"+r.id+".txt","Delete book: "+r.title);if(r.cover)await del("data/covers/"+r.cover,"Delete cover: "+r.title);
+   await load();rows=rows.filter(x=>x.id!==r.id);csvSha=(await getFile("data/books.csv")).sha;csvSha=await put("data/books.csv",enc(toCSV()),"Remove from catalogue: "+r.title,csvSha);render();log("Deleted. The website updates in about a minute.")}
+  catch(x){log("Error: "+x.message)}}};
+
+$("#f").onsubmit=async e=>{e.preventDefault();const btn=$("#pub");btn.disabled=true;$("#log").textContent="";
+ try{const title=$("#title").value.trim(),text=$("#text").value.trim();if(!text)throw new Error("Book text is empty.");
+  const id=editing||($("#id").value.trim()||slug(title)||"book-"+Date.now().toString(36));
+  if(!/^[a-z0-9][a-z0-9-]*$/.test(id))throw new Error("The book id may contain only small English letters, numbers and hyphens.");
+  await load();const old=rows.findIndex(r=>r.id===id);
+  if(!editing&&old>=0)throw new Error("A book with id '"+id+"' already exists. Change the id.");
+  const mem=$("#access").value==="members",F=await fbp,prev=old>=0&&rows[old].access==="members",cf=await getFile("data/content/"+id+".txt");
+  if(mem){if(!F||!F.auth.currentUser)throw new Error("Sign in with Google (button above) before saving a members-only book.");log("Saving protected book text...");await F.writePrivate(id,text);if(cf)await del("data/content/"+id+".txt","Make members-only: "+title)}
+  else{log("Uploading book text...");await put("data/content/"+id+".txt",enc(text+"\n"),(editing?"Update":"Add")+" book: "+title,cf&&cf.sha);if(prev){if(!F||!F.auth.currentUser)log("Note: sign in with Google to also remove the old protected copy.");else await F.deletePrivate(id)}}
+  const row=old>=0?rows[old]:{};Object.assign(row,{id,title,author:$("#author").value.trim(),language:$("#language").value.trim()||"English",category:$("#category").value.trim()||"Books",summary:$("#summary").value.trim(),featured:$("#featured").checked?"yes":"",access:mem?"members":""});
+  const cv=$("#cover").files[0];if(cv){log("Uploading cover...");const ext=(cv.name.match(/\.(\w+)$/)||[0,"jpg"])[1].toLowerCase(),nm=id+"."+ext,ex=await getFile("data/covers/"+nm);await put("data/covers/"+nm,await b64f(cv),"Cover: "+title,ex&&ex.sha);row.cover=nm}
+  if(!head.includes("access"))head.push("access");if(old<0)rows.push(row);log("Updating catalogue...");csvSha=await put("data/books.csv",enc(toCSV()),(editing?"Update":"Add")+" in catalogue: "+title,csvSha);
+  render();log("Done. \""+title+"\" will be live on your website in about a minute.");clear()}
+ catch(x){log("Error: "+x.message)}finally{btn.disabled=false}};
+</script>
+</body></html>
