@@ -19,7 +19,7 @@ for i, o in enumerate(rows):
     n = h(bid); p = PAL[n % len(PAL)]
     books.append(dict(id=bid, title=o.get("title") or "Untitled", author=o.get("author", ""), lang=o.get("language") or "English",
         cat=o.get("category") or "Books", sum=o.get("summary", ""), cover=o.get("cover", ""), c1=o.get("color1") or p[0], c2=o.get("color2") or p[1],
-        pat=o.get("pattern") or PAT[n % 3], file=o.get("file") or "data/content/%s.txt" % bid, members=o.get("access","").lower().startswith("member")))
+        pat=o.get("pattern") or PAT[n % 3], file=o.get("file") or "data/content/%s.txt" % bid, members=o.get("access","").lower().startswith(("member","paid"))))
 today = datetime.date.today().isoformat()
 def chapters(t):
     t = t.replace("\r", "").lstrip("\ufeff")
@@ -33,7 +33,7 @@ for b in books:
     iso = "hi" if re.search(r"hindi|हिं?दी", b["lang"], re.I) else "en"
     try: ch = chapters(open(b["file"], encoding="utf-8").read())
     except OSError: ch = []
-    if b["members"]: ch = [("", "This is a members-only book. Create a free account or sign in to read the full text.")]
+    if b["members"]: ch = [("", "This book is available to signed-in members and subscribers. Sign in to read the full text.")]
     url = "%s/book/%s/" % (BASE, b["id"])
     desc = (b["sum"] or "Read %s online free." % b["title"])[:155]
     ttl = "%s by %s | Read Online Free | %s" % (b["title"], b["author"], NAME) if b["author"] else "%s | Read Online Free | %s" % (b["title"], NAME)

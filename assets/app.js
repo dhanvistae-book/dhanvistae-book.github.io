@@ -5,7 +5,7 @@ const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},se
 const SRC=document.currentScript.src;let user=null,authDone;
 const fbp=import(new URL("firebase.js",SRC).href).catch(()=>null);
 const authReady=new Promise(r=>authDone=r);
-const mem=b=>b.access==="members"?' <i class="badge">Members only</i>':"";
+const mem=b=>b.access==="members"?' <i class="badge">Members only</i>':b.access==="paid"?' <i class="badge">Subscribers</i>':"";
 const isHi=b=>/hindi|हिं?दी/i.test(b.language);
 const lk=b=>isHi(b)?' lang="hi"':"";
 let B=[];const st={lang:"All",cat:"All",q:"",sort:"new",n:S.perPage||24};
@@ -33,7 +33,7 @@ const PAL=[["#14213D","#2A9D8F"],["#6B2D5C","#F2A93B"],["#0F766E","#14213D"],["#
 const hash=s=>[...s].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7);
 function norm(o,i){const h=hash(o.id||o.title||String(i)),p=PAL[h%PAL.length];
  return{id:o.id||("book-"+i),title:o.title||"Untitled",author:o.author||"",language:o.language||"English",category:o.category||"Books",summary:o.summary||"",
- cover:o.cover,featured:/^(yes|y|1|true)$/i.test(o.featured||""),c1:o.color1||p[0],c2:o.color2||p[1],pattern:o.pattern||PAT[h%3],file:o.file||("data/content/"+(o.id||"book-"+i)+".txt"),access:/^member/i.test(o.access||"")?"members":"",n:i}}
+ cover:o.cover,featured:/^(yes|y|1|true)$/i.test(o.featured||""),c1:o.color1||p[0],c2:o.color2||p[1],pattern:o.pattern||PAT[h%3],file:o.file||("data/content/"+(o.id||"book-"+i)+".txt"),access:/^paid/i.test(o.access||"")?"paid":/^member/i.test(o.access||"")?"members":"",n:i}}
 const cv=b=>b.cover?`<div class="cover img"><img loading="lazy" src="data/covers/${esc(b.cover)}" alt="${esc(b.title)}"></div>`
  :`<div class="cover p-${b.pattern}"${lk(b)} style="background:linear-gradient(160deg,${b.c1},${b.c2})"><b>${esc(b.title)}</b><small>${esc(b.author)}</small></div>`;
 
@@ -91,8 +91,19 @@ $("#aIn").onclick=()=>doAuth("in");$("#aUp").onclick=()=>doAuth("up");$("#aG").o
 $("#auth").addEventListener("click",e=>{if(e.target.id==="auth")closeAuth()});
 $("#authBtn").onclick=async()=>{if(user){const F=await fbp;F.out()}else openAuth()};
 fbp.then(F=>{if(!F){authDone();return}F.onUser(u=>{const was=user;user=u;ui();authDone();
- if(!u)B.forEach(b=>{if(b.access==="members")delete b.chapters});
+ if(!u)B.forEach(b=>{if(b.access)delete b.chapters});
  if(u)closeAuth();if(was!==u&&/^#\/read\//.test(location.hash))route()})});
+async function showSub(){
+ let p={};try{const r=await fetch("data/payment.json?t="+Date.now());if(r.ok)p=await r.json()}catch(e){}
+ const h=[`<p>${esc(S.subText||"This book is for paid subscribers.")}</p>`];
+ if(p.plans)h.push(`<p><b>${esc(p.plans)}</b></p>`);
+ if(p.upi)h.push(`<p>Pay by UPI to <b>${esc(p.upi)}</b>${p.pname?" ("+esc(p.pname)+")":""}</p><a class="btn gold wide" href="upi://pay?pa=${p.upi}&pn=${encodeURIComponent(p.pname||"")}&cu=INR&tn=${encodeURIComponent((S.name||"Library")+" subscription")}">Pay with UPI app</a><button id="sCopy" class="rbtn" type="button" style="margin-top:10px">Copy UPI ID</button>`);
+ if(/^https:\/\//.test(p.plink||""))h.push(`<a class="btn dark wide" target="_blank" rel="noopener" href="${esc(p.plink)}">Pay online (card, UPI, net banking)</a>`);
+ if(p.contact)h.push(`<p style="margin-top:12px">After paying, send the payment screenshot and the email you signed in with to <b>${esc(p.contact)}</b>. Your access is switched on within a few hours.</p>`);
+ if(!p.upi&&!p.plink)h.push("<p>Subscription details will be available soon. Please contact the library.</p>");
+ $("#sBody").innerHTML=h.join("");const c=$("#sCopy");if(c)c.onclick=()=>navigator.clipboard.writeText(p.upi).then(()=>{c.textContent="Copied"}).catch(()=>{});
+ $("#sub").hidden=false}
+$("#sClose").onclick=()=>{$("#sub").hidden=true};$("#sub").addEventListener("click",e=>{if(e.target.id==="sub")$("#sub").hidden=true});
 /* Reader */
 let cur=null,ch=0,fs=+(store.get("fs")||19),ready;
 const R=$("#reader");
@@ -116,10 +127,10 @@ async function route(){
  if(!m){R.hidden=true;document.body.style.overflow="";return}
  await ready;const b=B.find(x=>x.id===m[1]);
  if(!b){R.hidden=true;return}
- if(b.access==="members"&&!b.chapters){await fbp.then(F=>F&&authReady);if(!user){R.hidden=true;document.body.style.overflow="";openAuth("This is a members-only book. Sign in or create a free account to read it.");return}}
+ if(b.access&&!b.chapters){await fbp.then(F=>F&&authReady);if(!user){R.hidden=true;document.body.style.overflow="";openAuth("This is a members-only book. Sign in or create a free account to read it.");return}if(b.access==="paid"){let s=null;try{s=await(await fbp).mySub()}catch(e){}if(!s||s.until.toDate()<new Date()){R.hidden=true;document.body.style.overflow="";showSub();return}}}
  cur=b;R.hidden=false;document.body.style.overflow="hidden";$("#rBack").focus();
  if(!b.chapters){$("#rTitle").textContent=b.title;$("#rBody").innerHTML='<article><p>Loading book...</p></article>';
-  try{let tx;if(b.access==="members"){tx=await(await fbp).readPrivate(b.id);if(!tx)throw 0}else{const r=await fetch(b.file);if(!r.ok)throw 0;tx=await r.text()}b.chapters=parseChapters(tx)}
+  try{let tx;if(b.access){tx=await(await fbp).readPrivate(b.id,b.access==="paid"?"books_paid":"books_private");if(!tx)throw 0}else{const r=await fetch(b.file);if(!r.ok)throw 0;tx=await r.text()}b.chapters=parseChapters(tx)}
   catch(e){$("#rBody").innerHTML='<article><h2>This book could not be opened</h2><p>The file <b>'+esc(b.file)+'</b> was not found. Check that it is uploaded to data/content and that the id matches.</p></article>';return}}
  ch=Math.min(+m[2],b.chapters.length-1);show();
 }

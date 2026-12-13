@@ -58,7 +58,7 @@ details{margin-top:14px}summary{cursor:pointer;font:700 15px var(--head)}details
       <div><label for="file">Upload book file (.txt, .md, .docx or .pdf)</label><input type="file" id="file" accept=".txt,.md,.docx,.pdf"></div></div>
       <label for="text">Book text</label><textarea id="text" placeholder="Paste the book here or upload a file above."></textarea>
       <p class="hint">Start every chapter with a line like <b>## Chapter 1: Title</b>. In a Word file, use Heading styles for chapter titles.</p>
-      <label for="access">Who can read this book</label><select id="access"><option value="">Everyone (free, shown on Google)</option><option value="members">Members only (login required)</option></select>
+      <label for="access">Who can read this book</label><select id="access"><option value="">Everyone (free, shown on Google)</option><option value="members">Members only (free login required)</option><option value="paid">Paid subscribers only</option></select>
       <div class="row2"><button class="ab2 sec" id="gsign" type="button">Sign in with Google (needed for members-only books)</button></div><p class="hint" id="gst">Not signed in with Google.</p>
       <label><input type="checkbox" id="featured"> Show on the home page banner (keep to 3 books)</label>
       <div class="row2"><button class="ab2" id="pub" type="submit">Publish book</button><button class="ab2 sec" id="reset" type="button">Clear form</button></div>
@@ -66,6 +66,17 @@ details{margin-top:14px}summary{cursor:pointer;font:700 15px var(--head)}details
     </form>
   </section>
   <section class="card"><h2>Your books (<span id="cnt">0</span>)</h2><input type="search" id="flt" placeholder="Filter by title"><div id="list"></div></section>
+  <section class="card" style="grid-column:1/-1"><h2>Paid subscribers</h2>
+   <p class="hint">After a reader pays you (UPI, Razorpay or bank), type the email they use to sign in on the website and press Activate. They can then read every "Paid subscribers only" book until the plan ends.</p>
+   <div class="two"><div><label for="semail">Reader's email</label><input type="text" id="semail"></div><div><label for="smonths">Plan</label><select id="smonths"><option value="1">1 month</option><option value="3">3 months</option><option value="6">6 months</option><option value="12">12 months</option></select></div></div>
+   <div class="row2"><button class="ab2" id="sact" type="button">Activate subscription</button><button class="ab2 sec" id="sload" type="button">Show subscribers</button></div><div id="slist"></div></section>
+  <section class="card" style="grid-column:1/-1"><h2>Payment settings (shown to readers of paid books)</h2>
+   <p class="hint">You decide how readers pay: fill the UPI ID, or a payment link (Razorpay, Paytm, etc.), or both. Leave a box empty to hide that option.</p>
+   <div class="two"><div><label for="p_upi">Your UPI ID</label><input type="text" id="p_upi" placeholder="name@bank"></div><div><label for="p_pname">Name shown while paying</label><input type="text" id="p_pname" placeholder="Dhanvista Library"></div></div>
+   <label for="p_plink">Payment link (optional, must start with https://)</label><input type="text" id="p_plink">
+   <label for="p_plans">Plans and prices (shown to readers)</label><input type="text" id="p_plans" placeholder="1 month Rs 99, 3 months Rs 249, 12 months Rs 799">
+   <label for="p_contact">Where should readers send the payment screenshot? (WhatsApp number or email)</label><input type="text" id="p_contact">
+   <div class="row2"><button class="ab2" id="psave" type="button">Save payment settings</button></div></section>
 </div>
 </main>
 <script>
@@ -103,12 +114,24 @@ async function load(){
 function render(){
  const k=$("#flt").value.toLowerCase(),l=rows.map((r,i)=>[r,i]).reverse().filter(([r])=>!k||r.title.toLowerCase().includes(k));
  $("#cnt").textContent=rows.length;
- $("#list").innerHTML=l.map(([r,i])=>`<div class="bk"><div><b>${esc(r.title)}</b><small>${esc(r.language)}, ${esc(r.category)}${r.access==="members"?", members only":""}</small></div><div><button data-e="${i}">Edit</button> <button class="del" data-d="${i}">Delete</button></div></div>`).join("")||'<p class="hint">No books yet. Add your first book on the left.</p>';
+ $("#list").innerHTML=l.map(([r,i])=>`<div class="bk"><div><b>${esc(r.title)}</b><small>${esc(r.language)}, ${esc(r.category)}${r.access==="members"?", members only":r.access==="paid"?", paid subscribers":""}</small></div><div><button data-e="${i}">Edit</button> <button class="del" data-d="${i}">Delete</button></div></div>`).join("")||'<p class="hint">No books yet. Add your first book on the left.</p>';
  $("#cats").innerHTML=[...new Set(rows.map(r=>r.category).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join("");
 }
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function clear(){editing=null;$("#f").reset();$("#id").readOnly=false;$("#ft").textContent="2. Add a book";$("#pub").textContent="Publish book";$("#language").value="Hindi"}
 $("#reset").onclick=clear;
+const PK=["upi","pname","plink","plans","contact"];
+async function loadPay(){try{const f=await getFile("data/payment.json");if(f){const p=JSON.parse(f.text);PK.forEach(k=>$("#p_"+k).value=p[k]||"")}}catch(e){}}
+$("#psave").onclick=async()=>{try{const p={};PK.forEach(k=>p[k]=$("#p_"+k).value.trim());
+ if(p.upi&&!/^[\w.\-]{2,}@[a-zA-Z]{2,}$/.test(p.upi))throw new Error("The UPI ID should look like name@bank.");
+ if(p.plink&&!/^https:\/\//.test(p.plink))throw new Error("The payment link must start with https://");
+ const f=await getFile("data/payment.json");await put("data/payment.json",enc(JSON.stringify(p,null,1)+"\n"),"Update payment settings",f&&f.sha);
+ log("Payment settings saved. They go live on the website in about a minute.")}catch(x){log("Error: "+x.message)}};
+async function subAuth(){const F=await fbp;if(!F)throw new Error("Firebase could not load. Check your internet.");if(!F.auth.currentUser){log("Opening Google sign-in...");await F.google()}return F}
+async function showSubs(){try{const F=await subAuth(),l=await F.listSubs();$("#slist").innerHTML=l.sort((a,b)=>b.until-a.until).map(s=>`<div class="bk"><div><b>${esc(s.email)}</b><small>${s.until<new Date()?"Expired":"Active"} until ${s.until.toLocaleDateString()}</small></div><button class="del" data-s="${esc(s.email)}">Remove</button></div>`).join("")||'<p class="hint">No subscribers yet.</p>'}catch(x){log("Error: "+x.message)}}
+$("#sact").onclick=async()=>{try{const e=$("#semail").value.trim().toLowerCase();if(!/^\S+@\S+\.\S+$/.test(e))throw new Error("Enter a valid email.");const F=await subAuth();await F.setSub(e,+$("#smonths").value);log("Activated: "+e);$("#semail").value="";showSubs()}catch(x){log("Error: "+x.message)}};
+$("#sload").onclick=showSubs;
+$("#slist").onclick=async e=>{const b=e.target.closest("button");if(!b)return;try{const F=await subAuth();await F.delSub(b.dataset.s);showSubs()}catch(x){log("Error: "+x.message)}};
 $("#gsign").onclick=async()=>{const F=await fbp;if(!F)return log("Firebase could not load. Check your internet.");try{await F.google()}catch(x){log("Google sign-in: "+(x.code==="auth/unauthorized-domain"?"add this website in Firebase > Authentication > Settings > Authorized domains":x.message))}};
 fbp.then(F=>F&&F.onUser(u=>{$("#gst").textContent=u?"Signed in with Google as "+u.email:"Not signed in with Google."}));$("#flt").oninput=render;
 
@@ -118,7 +141,7 @@ $("#connect").onclick=async()=>{
  try{const r=await fetch(`https://api.github.com/repos/${C.owner}/${C.repo}`,{headers:H()});
   if(!r.ok)throw new Error("Cannot open the repository ("+r.status+"). Check the username, repository name and token.");
   const j=await r.json();if(!j.permissions||!j.permissions.push)throw new Error("This token cannot write to the repository. Give it Contents: Read and write.");
-  localStorage.setItem("dv_admin",JSON.stringify(C));await load();$("#work").hidden=false;log("Connected to "+j.full_name+". "+rows.length+" books found.")}
+  localStorage.setItem("dv_admin",JSON.stringify(C));await load();$("#work").hidden=false;loadPay();log("Connected to "+j.full_name+". "+rows.length+" books found.")}
  catch(e){log("Error: "+e.message)}
 };
 $("#forget").onclick=()=>{localStorage.removeItem("dv_admin");$("#token").value="";$("#work").hidden=true;$("#log").textContent="Token removed from this browser."};
@@ -146,9 +169,9 @@ $("#list").onclick=async e=>{const b=e.target.closest("button");if(!b)return;
  if(b.dataset.e!==undefined){const r=rows[+b.dataset.e];editing=r.id;
   for(const k of["id","title","author","language","category","summary"])$("#"+k).value=r[k]||"";
   $("#featured").checked=/^(yes|y|1|true)$/i.test(r.featured||"");$("#id").readOnly=true;$("#ft").textContent="Editing: "+r.title;$("#pub").textContent="Save changes";
-  $("#access").value=r.access||"";$("#text").value="Loading...";let tx="";try{if(r.access==="members"){const F=await fbp;tx=await F.readPrivate(r.id)}else{const f=await getFile("data/content/"+r.id+".txt");tx=f?f.text:""}}catch(x){log("Could not load the text: "+x.message+" (members-only books need the Google sign-in above)")}$("#text").value=tx;scrollTo({top:0,behavior:"smooth"})}
+  $("#access").value=r.access||"";$("#text").value="Loading...";let tx="";try{if(r.access){const F=await fbp;tx=await F.readPrivate(r.id,r.access==="paid"?"books_paid":"books_private")}else{const f=await getFile("data/content/"+r.id+".txt");tx=f?f.text:""}}catch(x){log("Could not load the text: "+x.message+" (members-only books need the Google sign-in above)")}$("#text").value=tx;scrollTo({top:0,behavior:"smooth"})}
  if(b.dataset.d!==undefined){const r=rows[+b.dataset.d];if(!confirm('Delete "'+r.title+'" permanently from the library?'))return;
-  try{log("Deleting "+r.title+"...");if(r.access==="members"){const F=await fbp;await F.deletePrivate(r.id)}else await del("data/content/"+r.id+".txt","Delete book: "+r.title);if(r.cover)await del("data/covers/"+r.cover,"Delete cover: "+r.title);
+  try{log("Deleting "+r.title+"...");if(r.access){const F=await fbp;await F.deletePrivate(r.id,r.access==="paid"?"books_paid":"books_private")}else await del("data/content/"+r.id+".txt","Delete book: "+r.title);if(r.cover)await del("data/covers/"+r.cover,"Delete cover: "+r.title);
    await load();rows=rows.filter(x=>x.id!==r.id);csvSha=(await getFile("data/books.csv")).sha;csvSha=await put("data/books.csv",enc(toCSV()),"Remove from catalogue: "+r.title,csvSha);render();log("Deleted. The website updates in about a minute.")}
   catch(x){log("Error: "+x.message)}}};
 
@@ -158,10 +181,10 @@ $("#f").onsubmit=async e=>{e.preventDefault();const btn=$("#pub");btn.disabled=t
   if(!/^[a-z0-9][a-z0-9-]*$/.test(id))throw new Error("The book id may contain only small English letters, numbers and hyphens.");
   await load();const old=rows.findIndex(r=>r.id===id);
   if(!editing&&old>=0)throw new Error("A book with id '"+id+"' already exists. Change the id.");
-  const mem=$("#access").value==="members",F=await fbp,prev=old>=0&&rows[old].access==="members",cf=await getFile("data/content/"+id+".txt");
-  if(mem){if(!F||!F.auth.currentUser)throw new Error("Sign in with Google (button above) before saving a members-only book.");log("Saving protected book text...");await F.writePrivate(id,text);if(cf)await del("data/content/"+id+".txt","Make members-only: "+title)}
-  else{log("Uploading book text...");await put("data/content/"+id+".txt",enc(text+"\n"),(editing?"Update":"Add")+" book: "+title,cf&&cf.sha);if(prev){if(!F||!F.auth.currentUser)log("Note: sign in with Google to also remove the old protected copy.");else await F.deletePrivate(id)}}
-  const row=old>=0?rows[old]:{};Object.assign(row,{id,title,author:$("#author").value.trim(),language:$("#language").value.trim()||"English",category:$("#category").value.trim()||"Books",summary:$("#summary").value.trim(),featured:$("#featured").checked?"yes":"",access:mem?"members":""});
+  const acc=$("#access").value,mem=acc!=="",col=acc==="paid"?"books_paid":"books_private",F=await fbp,prevA=old>=0?(rows[old].access||""):"",pcol=prevA==="paid"?"books_paid":"books_private",cf=await getFile("data/content/"+id+".txt");
+  if(mem){if(!F)throw new Error("Firebase could not load. Check your internet.");if(!F.auth.currentUser){log("Opening Google sign-in...");await F.google()}log("Saving protected book text...");await F.writePrivate(id,text,col);if(prevA&&prevA!==acc)await F.deletePrivate(id,pcol);if(cf)await del("data/content/"+id+".txt","Make members-only: "+title)}
+  else{log("Uploading book text...");await put("data/content/"+id+".txt",enc(text+"\n"),(editing?"Update":"Add")+" book: "+title,cf&&cf.sha);if(prevA){if(!F||!F.auth.currentUser)log("Note: sign in with Google to also remove the old protected copy.");else await F.deletePrivate(id,pcol)}}
+  const row=old>=0?rows[old]:{};Object.assign(row,{id,title,author:$("#author").value.trim(),language:$("#language").value.trim()||"English",category:$("#category").value.trim()||"Books",summary:$("#summary").value.trim(),featured:$("#featured").checked?"yes":"",access:acc});
   const cv=$("#cover").files[0];if(cv){log("Uploading cover...");const ext=(cv.name.match(/\.(\w+)$/)||[0,"jpg"])[1].toLowerCase(),nm=id+"."+ext,ex=await getFile("data/covers/"+nm);await put("data/covers/"+nm,await b64f(cv),"Cover: "+title,ex&&ex.sha);row.cover=nm}
   if(!head.includes("access"))head.push("access");if(old<0)rows.push(row);log("Updating catalogue...");csvSha=await put("data/books.csv",enc(toCSV()),(editing?"Update":"Add")+" in catalogue: "+title,csvSha);
   render();log("Done. \""+title+"\" will be live on your website in about a minute.");clear()}
