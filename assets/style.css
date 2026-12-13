@@ -117,3 +117,4 @@ box-shadow:inset 10px 0 0 rgba(0,0,0,.22),0 12px 24px rgba(13,23,48,.18);transit
 #aErr{color:#b3261e;min-height:20px;margin:10px 0 6px;font-size:14px}
 .mbox .wide{display:block;text-align:center;text-decoration:none}.mbox .btn.dark{display:block;text-align:center;text-decoration:none}
 #sBody p{margin:0 0 12px}#sBody .rbtn{margin:0 0 12px}
+.adslot{text-align:center;margin:26px auto;max-width:1000px;padding:0 20px}.adslot img{max-width:100%;height:auto}

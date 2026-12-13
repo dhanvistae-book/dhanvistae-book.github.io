@@ -9,6 +9,8 @@ body{background:#EEF1F7}
 .ah a{color:var(--gold);text-decoration:none;font-weight:600;font-size:15px}
 .am{max-width:1180px;margin:0 auto;padding:28px 20px 80px}
 .card{background:#fff;border-radius:14px;padding:24px;box-shadow:0 6px 24px rgba(13,23,48,.08);margin-bottom:24px}
+.lgn{position:fixed;inset:0;background:#0d1730;display:flex;align-items:center;justify-content:center;z-index:50;padding:20px}.lgn form{background:#fff;padding:30px;border-radius:16px;width:100%;max-width:360px}.lgn[hidden],#mainp[hidden]{display:none}
+.tg{display:inline-block;font:700 11px var(--head);background:#e6ebf3;border-radius:99px;padding:2px 9px;margin:4px 6px 0 0}.tg.g{background:#d5f3df;color:#14532d}.tg.r{background:#fbd5d1;color:#9b1c14}.ua{display:flex;gap:6px;flex-wrap:wrap}.ua select{width:auto;font-size:13px;padding:6px 8px}.ub{align-items:flex-start}
 .card h2{font:800 22px var(--head);margin:0 0 16px}
 .cols{display:grid;grid-template-columns:1.2fr 1fr;gap:24px;align-items:start}
 label{display:block;font:600 14px var(--head);margin:14px 0 5px}
@@ -30,8 +32,9 @@ details{margin-top:14px}summary{cursor:pointer;font:700 15px var(--head)}details
 @media(max-width:900px){.cols,.two{grid-template-columns:1fr}}
 </style></head>
 <body>
-<header class="ah"><span>Dhanvista Library: Admin</span><a href="../">View website</a></header>
-<main class="am">
+<header class="ah"><span>Dhanvista Library: Admin</span><span><a href="../">View website</a> &nbsp; <a href="#" id="logout">Log out</a></span></header>
+<div id="login" class="lgn"><form id="lgForm"><h2>Admin login</h2><label for="lgUser">Login</label><input type="text" id="lgUser" autocomplete="username" required><label for="lgPass">Password</label><input type="password" id="lgPass" autocomplete="current-password" required><div class="row2"><button class="ab2" type="submit">Log in</button></div><p id="lgErr" style="color:#b3261e;min-height:20px"></p></form></div>
+<main class="am" id="mainp" hidden>
 <section class="card" id="conn">
   <h2>1. Connect to your GitHub repository</h2>
   <div class="two"><div><label for="owner">GitHub username</label><input type="text" id="owner"></div><div><label for="repo">Repository name</label><input type="text" id="repo"></div></div>
@@ -59,17 +62,16 @@ details{margin-top:14px}summary{cursor:pointer;font:700 15px var(--head)}details
       <label for="text">Book text</label><textarea id="text" placeholder="Paste the book here or upload a file above."></textarea>
       <p class="hint">Start every chapter with a line like <b>## Chapter 1: Title</b>. In a Word file, use Heading styles for chapter titles.</p>
       <label for="access">Who can read this book</label><select id="access"><option value="">Everyone (free, shown on Google)</option><option value="members">Members only (free login required)</option><option value="paid">Paid subscribers only</option></select>
-      <div class="row2"><button class="ab2 sec" id="gsign" type="button">Sign in with Google (needed for members-only books)</button></div><p class="hint" id="gst">Not signed in with Google.</p>
-      <label><input type="checkbox" id="featured"> Show on the home page banner (keep to 3 books)</label>
+            <label><input type="checkbox" id="featured"> Show on the home page banner (keep to 3 books)</label>
       <div class="row2"><button class="ab2" id="pub" type="submit">Publish book</button><button class="ab2 sec" id="reset" type="button">Clear form</button></div>
       <p id="msg" class="msg" role="status" style="display:none"></p>
     </form>
   </section>
   <section class="card"><h2>Your books (<span id="cnt">0</span>)</h2><input type="search" id="flt" placeholder="Filter by title"><div id="list"></div></section>
-  <section class="card" style="grid-column:1/-1"><h2>Paid subscribers</h2>
-   <p class="hint">After a reader pays you (UPI, Razorpay or bank), type the email they use to sign in on the website and press Activate. They can then read every "Paid subscribers only" book until the plan ends.</p>
-   <div class="two"><div><label for="semail">Reader's email</label><input type="text" id="semail"></div><div><label for="smonths">Plan</label><select id="smonths"><option value="1">1 month</option><option value="3">3 months</option><option value="6">6 months</option><option value="12">12 months</option></select></div></div>
-   <div class="row2"><button class="ab2" id="sact" type="button">Activate subscription</button><button class="ab2 sec" id="sload" type="button">Show subscribers</button></div><div id="slist"></div></section>
+  <section class="card" style="grid-column:1/-1"><h2>Readers (<span id="ucnt">0</span>)</h2>
+   <p class="hint">Everyone who signs in on the website appears here automatically. Mark payment received, block a reader, or choose who sees ads.</p>
+   <div class="two"><input type="search" id="uflt" placeholder="Search name or email"><select id="ufil"><option value="">All readers</option><option value="paid">Paid</option><option value="free">Not paid</option><option value="blocked">Blocked</option></select></div>
+   <div id="ulist"></div><div class="row2"><button class="ab2 sec" id="uref" type="button">Refresh list</button></div></section>
   <section class="card" style="grid-column:1/-1"><h2>Payment settings (shown to readers of paid books)</h2>
    <p class="hint">You decide how readers pay: fill the UPI ID, or a payment link (Razorpay, Paytm, etc.), or both. Leave a box empty to hide that option.</p>
    <div class="two"><div><label for="p_upi">Your UPI ID</label><input type="text" id="p_upi" placeholder="name@bank"></div><div><label for="p_pname">Name shown while paying</label><input type="text" id="p_pname" placeholder="Dhanvista Library"></div></div>
@@ -120,6 +122,22 @@ function render(){
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function clear(){editing=null;$("#f").reset();$("#id").readOnly=false;$("#ft").textContent="2. Add a book";$("#pub").textContent="Publish book";$("#language").value="Hindi"}
 $("#reset").onclick=clear;
+const AD="@dhanvista-admin.local";let U=[];
+$("#lgForm").onsubmit=async e=>{e.preventDefault();$("#lgErr").textContent="";const F=await fbp;if(!F){$("#lgErr").textContent="Could not load. Check your internet.";return}
+ try{await F.signIn($("#lgUser").value.trim().toLowerCase()+AD,$("#lgPass").value)}catch(x){$("#lgErr").textContent=["auth/invalid-credential","auth/wrong-password","auth/user-not-found","auth/invalid-email"].includes(x.code)?"Wrong login or password.":x.message}};
+fbp.then(F=>{if(F)F.onUser(u=>{const ok=!!(u&&u.email&&u.email.endsWith(AD));$("#login").hidden=ok;$("#mainp").hidden=!ok;if(u&&!ok)F.out();if(ok)loadReaders()})});
+$("#logout").onclick=async e=>{e.preventDefault();(await fbp).out()};
+async function loadReaders(){try{const F=await fbp;U=await F.listUsers();renderU()}catch(x){log("Error: "+x.message)}}
+function renderU(){const k=$("#uflt").value.toLowerCase(),f=$("#ufil").value,now=new Date();
+ const l=U.filter(u=>{const p=u.paidUntil&&u.paidUntil>now;return(!k||(u.email+" "+u.name).toLowerCase().includes(k))&&(!f||(f==="paid"&&p)||(f==="free"&&!p)||(f==="blocked"&&u.blocked))});
+ $("#ucnt").textContent=U.length;
+ $("#ulist").innerHTML=l.map(u=>{const p=u.paidUntil&&u.paidUntil>now;return `<div class="bk ub"><div><b>${esc(u.name||u.email)}</b><small>${esc(u.email)} | last login ${u.lastLogin?u.lastLogin.toLocaleDateString():"-"}</small><small>${u.blocked?'<span class="tg r">Blocked</span>':""}${p?`<span class="tg g">Paid until ${u.paidUntil.toLocaleDateString()}</span>`:'<span class="tg">Not paid</span>'}<span class="tg">${u.ads===false?"No ads":"Sees ads"}</span>${u.note?" "+esc(u.note):""}</small></div>
+ <div class="ua"><select data-p="${esc(u.uid)}"><option value="">Payment received...</option><option value="1">+1 month</option><option value="3">+3 months</option><option value="6">+6 months</option><option value="12">+12 months</option><option value="0">Remove paid</option></select><button data-b="${esc(u.uid)}">${u.blocked?"Unblock":"Block"}</button><button data-a="${esc(u.uid)}">${u.ads===false?"Show ads":"Hide ads"}</button><button data-n="${esc(u.uid)}">Note</button></div></div>`}).join("")||'<p class="hint">No readers yet. They appear here after they sign in on the website.</p>'}
+$("#uflt").oninput=renderU;$("#ufil").onchange=renderU;$("#uref").onclick=loadReaders;
+$("#ulist").onchange=async e=>{const s=e.target.closest("select[data-p]");if(!s||!s.value)return;const u=U.find(x=>x.uid===s.dataset.p),m=+s.value,F=await fbp;
+ try{if(m===0)await F.setAccess(u.uid,{paidUntil:null});else{const b=u.paidUntil&&u.paidUntil>new Date()?new Date(u.paidUntil):new Date();b.setMonth(b.getMonth()+m);await F.setAccess(u.uid,{paidUntil:b,ads:false})}await loadReaders();log("Updated "+u.email)}catch(x){log("Error: "+x.message)}};
+$("#ulist").onclick=async e=>{const b=e.target.closest("button");if(!b)return;const id=b.dataset.b||b.dataset.a||b.dataset.n,u=U.find(x=>x.uid===id);if(!u)return;const F=await fbp;
+ try{if(b.dataset.b)await F.setAccess(id,{blocked:!u.blocked});if(b.dataset.a)await F.setAccess(id,{ads:u.ads===false});if(b.dataset.n){const t=prompt("Note for "+u.email+" (example: UPI payment 12 Dec)",u.note||"");if(t===null)return;await F.setAccess(id,{note:t})}await loadReaders()}catch(x){log("Error: "+x.message)}};
 const PK=["upi","pname","plink","plans","contact"];
 async function loadPay(){try{const f=await getFile("data/payment.json");if(f){const p=JSON.parse(f.text);PK.forEach(k=>$("#p_"+k).value=p[k]||"")}}catch(e){}}
 $("#psave").onclick=async()=>{try{const p={};PK.forEach(k=>p[k]=$("#p_"+k).value.trim());
@@ -127,13 +145,6 @@ $("#psave").onclick=async()=>{try{const p={};PK.forEach(k=>p[k]=$("#p_"+k).value
  if(p.plink&&!/^https:\/\//.test(p.plink))throw new Error("The payment link must start with https://");
  const f=await getFile("data/payment.json");await put("data/payment.json",enc(JSON.stringify(p,null,1)+"\n"),"Update payment settings",f&&f.sha);
  log("Payment settings saved. They go live on the website in about a minute.")}catch(x){log("Error: "+x.message)}};
-async function subAuth(){const F=await fbp;if(!F)throw new Error("Firebase could not load. Check your internet.");if(!F.auth.currentUser){log("Opening Google sign-in...");await F.google()}return F}
-async function showSubs(){try{const F=await subAuth(),l=await F.listSubs();$("#slist").innerHTML=l.sort((a,b)=>b.until-a.until).map(s=>`<div class="bk"><div><b>${esc(s.email)}</b><small>${s.until<new Date()?"Expired":"Active"} until ${s.until.toLocaleDateString()}</small></div><button class="del" data-s="${esc(s.email)}">Remove</button></div>`).join("")||'<p class="hint">No subscribers yet.</p>'}catch(x){log("Error: "+x.message)}}
-$("#sact").onclick=async()=>{try{const e=$("#semail").value.trim().toLowerCase();if(!/^\S+@\S+\.\S+$/.test(e))throw new Error("Enter a valid email.");const F=await subAuth();await F.setSub(e,+$("#smonths").value);log("Activated: "+e);$("#semail").value="";showSubs()}catch(x){log("Error: "+x.message)}};
-$("#sload").onclick=showSubs;
-$("#slist").onclick=async e=>{const b=e.target.closest("button");if(!b)return;try{const F=await subAuth();await F.delSub(b.dataset.s);showSubs()}catch(x){log("Error: "+x.message)}};
-$("#gsign").onclick=async()=>{const F=await fbp;if(!F)return log("Firebase could not load. Check your internet.");try{await F.google()}catch(x){log("Google sign-in: "+(x.code==="auth/unauthorized-domain"?"add this website in Firebase > Authentication > Settings > Authorized domains":x.message))}};
-fbp.then(F=>F&&F.onUser(u=>{$("#gst").textContent=u?"Signed in with Google as "+u.email:"Not signed in with Google."}));$("#flt").oninput=render;
 
 $("#connect").onclick=async()=>{
  C={owner:$("#owner").value.trim(),repo:$("#repo").value.trim(),branch:$("#branch").value.trim()||"main",token:$("#token").value.trim()};
@@ -182,7 +193,7 @@ $("#f").onsubmit=async e=>{e.preventDefault();const btn=$("#pub");btn.disabled=t
   await load();const old=rows.findIndex(r=>r.id===id);
   if(!editing&&old>=0)throw new Error("A book with id '"+id+"' already exists. Change the id.");
   const acc=$("#access").value,mem=acc!=="",col=acc==="paid"?"books_paid":"books_private",F=await fbp,prevA=old>=0?(rows[old].access||""):"",pcol=prevA==="paid"?"books_paid":"books_private",cf=await getFile("data/content/"+id+".txt");
-  if(mem){if(!F)throw new Error("Firebase could not load. Check your internet.");if(!F.auth.currentUser){log("Opening Google sign-in...");await F.google()}log("Saving protected book text...");await F.writePrivate(id,text,col);if(prevA&&prevA!==acc)await F.deletePrivate(id,pcol);if(cf)await del("data/content/"+id+".txt","Make members-only: "+title)}
+  if(mem){if(!F)throw new Error("Firebase could not load. Check your internet.");if(!F.auth.currentUser)throw new Error("Please log in again.");log("Saving protected book text...");await F.writePrivate(id,text,col);if(prevA&&prevA!==acc)await F.deletePrivate(id,pcol);if(cf)await del("data/content/"+id+".txt","Make members-only: "+title)}
   else{log("Uploading book text...");await put("data/content/"+id+".txt",enc(text+"\n"),(editing?"Update":"Add")+" book: "+title,cf&&cf.sha);if(prevA){if(!F||!F.auth.currentUser)log("Note: sign in with Google to also remove the old protected copy.");else await F.deletePrivate(id,pcol)}}
   const row=old>=0?rows[old]:{};Object.assign(row,{id,title,author:$("#author").value.trim(),language:$("#language").value.trim()||"English",category:$("#category").value.trim()||"Books",summary:$("#summary").value.trim(),featured:$("#featured").checked?"yes":"",access:acc});
   const cv=$("#cover").files[0];if(cv){log("Uploading cover...");const ext=(cv.name.match(/\.(\w+)$/)||[0,"jpg"])[1].toLowerCase(),nm=id+"."+ext,ex=await getFile("data/covers/"+nm);await put("data/covers/"+nm,await b64f(cv),"Cover: "+title,ex&&ex.sha);row.cover=nm}
