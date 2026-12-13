@@ -98,7 +98,7 @@ async function getFile(p){const r=await fetch(url(p)+"?ref="+encodeURIComponent(
  if(r.status===404)return null;if(!r.ok)throw new Error(p+": "+r.status+" "+r.statusText);
  const j=await r.json();let text=null;if(j.content)text=dec(j.content);else if(j.download_url)text=await(await fetch(j.download_url)).text();return{sha:j.sha,text}}
 async function put(p,b64,msg,sha){const r=await fetch(url(p),{method:"PUT",headers:H(),body:JSON.stringify({message:msg,content:b64,branch:C.branch,...(sha?{sha}:{})})});
- if(!r.ok)throw new Error(p+": "+r.status+" "+((await r.json().catch(()=>({}))).message||""));return(await r.json()).content.sha}
+ if(!r.ok){const m=(await r.json().catch(()=>({}))).message||"";throw new Error(r.status===404||r.status===403?"GitHub did not allow saving ("+r.status+"). This token cannot write to the repository. Create a new token for the account that owns the repository (tick the box named repo), paste it in the Access token box and press Connect again.":p+": "+r.status+" "+m)}return(await r.json()).content.sha}
 async function del(p,msg){const f=await getFile(p);if(!f)return;const r=await fetch(url(p),{method:"DELETE",headers:H(),body:JSON.stringify({message:msg,sha:f.sha,branch:C.branch})});if(!r.ok)throw new Error(p+": "+r.status)}
 function parseCSV(t){t=t.replace(/^\uFEFF/,"");const R=[];let r=[],f="",q=false;
  for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}else if(c=='"')q=true;else if(c==","){r.push(f);f=""}else if(c=="\n"){r.push(f);R.push(r);r=[];f=""}else if(c!="\r")f+=c}
@@ -151,8 +151,8 @@ $("#connect").onclick=async()=>{
  $("#log").textContent="";
  try{const r=await fetch(`https://api.github.com/repos/${C.owner}/${C.repo}`,{headers:H()});
   if(!r.ok)throw new Error("Cannot open the repository ("+r.status+"). Check the username, repository name and token.");
-  const j=await r.json();if(!j.permissions||!j.permissions.push)throw new Error("This token cannot write to the repository. Give it Contents: Read and write.");
-  localStorage.setItem("dv_admin",JSON.stringify(C));await load();$("#work").hidden=false;loadPay();log("Connected to "+j.full_name+". "+rows.length+" books found.")}
+  const j=await r.json();const sc=r.headers.get("x-oauth-scopes");if(sc!==null&&!/\brepo\b|public_repo/.test(sc))throw new Error("This token has no repo permission. Create a new token and tick the box named repo.");if(!j.permissions||!j.permissions.push)throw new Error("This token cannot write to the repository. Give it Contents: Read and write.");
+  localStorage.setItem("dv_admin",JSON.stringify(C));await load();$("#work").hidden=false;loadPay();let who="";try{who=(await(await fetch("https://api.github.com/user",{headers:H()})).json()).login||""}catch(e){}log("Connected to "+j.full_name+" using the token of GitHub account '"+who+"'. "+rows.length+" books found.")}
  catch(e){log("Error: "+e.message)}
 };
 $("#forget").onclick=()=>{localStorage.removeItem("dv_admin");$("#token").value="";$("#work").hidden=true;$("#log").textContent="Token removed from this browser."};
